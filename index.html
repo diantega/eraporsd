@@ -1676,7 +1676,9 @@ async function apiCall(action, data = {}, silent = false) {
       }
 
       case 'addGuru': {
-        const uname = data.nip_niy ? data.nip_niy.replace(/\s+/g, '') : (data.nama_lengkap.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12) + Math.floor(Math.random() * 90 + 10));
+        const uname = data.nip_niy
+          ? data.nip_niy.replace(/\s+/g, '')
+          : data.nama_lengkap.toLowerCase().replace(/[^a-z0-9]/g, '');
         const { error: errIns } = await sb.from('guru').insert({
           username: uname,
           password_hash: 'TEMP',
@@ -1711,7 +1713,7 @@ async function apiCall(action, data = {}, silent = false) {
 
       case 'importGuruDapodik': {
         const rows = (data.rows || []).map(r => {
-          const uname = (r.nip_niy || r.nuptk || r.nama_lengkap).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 25);
+          const uname = (r.nip_niy || r.nuptk || r.nama_lengkap).toLowerCase().replace(/[^a-z0-9]/g, '');
           return {
             username: uname,
             password_hash: '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', // default hash
