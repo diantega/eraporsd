@@ -2651,7 +2651,7 @@ function showMainApp() {
           { id: 'sekolah', ico: 'school', label: 'Profil, Logo & TTD', roles: ['admin'] },
           { id: 'import', ico: 'excel', label: 'Unggah Excel Dapodik', roles: ['admin'] },
           { id: 'guru', ico: 'teacher', label: 'Data Guru & Walikelas', roles: ['admin'] },
-          { id: 'siswa', ico: 'students', label: 'Data Peserta Didik', roles: ['admin','walas'] },
+          { id: 'siswa', ico: 'students', label: 'Data Peserta Didik', roles: ['admin'] },
           { id: 'mapel', ico: 'book', label: 'Mapel & Mapping Rapor', roles: ['admin'] },
         ]
       },
@@ -2699,6 +2699,10 @@ function showMainApp() {
 }
 
 function navigate(page) {
+  if (page === 'siswa' && String(STATE.user.role).toLowerCase() !== 'admin') {
+    toast('Akses menu Data Peserta Didik khusus Administrator.', true);
+    return;
+  }
   document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
   document.getElementById('sidebar').classList.remove('show');
   const routes = {
