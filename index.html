@@ -1594,6 +1594,21 @@ async function apiCall(action, data = {}, silent = false) {
 
       // ==================== 2. DASHBOARD & SEKOLAH ====================
       case 'getDashboard': {
+        const isWalas = STATE.user && String(STATE.user.role).toLowerCase() === 'walas' && Boolean(STATE.user.rombel_walas);
+        const myRombel = isWalas ? STATE.user.rombel_walas : null;
+
+        // Siapkan query dengan filter opsional khusus Wali Kelas
+        let qSiswa = sb.from('siswa').select('rombel, tingkat').eq('status_aktif', 1);
+        let qMapel = sb.from('mapel_rombel').select('id_mapel', { count: 'exact', head: true }).eq('kode_semester', sem);
+        let qNilai = sb.from('nilai_rapor').select('nisn', { count: 'exact', head: true }).eq('kode_semester', sem).not('nilai_akhir', 'is', null);
+        let qGuru  = sb.from('guru').select('username', { count: 'exact', head: true }).neq('role', 'admin').eq('status_aktif', 1);
+
+        if (isWalas) {
+          qSiswa = qSiswa.eq('rombel', myRombel);
+          qMapel = qMapel.eq('rombel', myRombel);
+          qNilai = qNilai.eq('rombel', myRombel);
+        }
+
         const [
           { data: sek },
           { count: cGuru },
@@ -1603,10 +1618,10 @@ async function apiCall(action, data = {}, silent = false) {
           { count: cKoku }
         ] = await Promise.all([
           sb.from('sekolah').select('id, npsn, nama_sekolah, nama_ks, nip_ks, tempat_rapor, tanggal_rapor, semester_aktif, kunci_input').eq('id', 1).maybeSingle(),
-          sb.from('guru').select('username', { count: 'exact', head: true }).neq('role', 'admin').eq('status_aktif', 1),
-          sb.from('siswa').select('rombel, tingkat').eq('status_aktif', 1),
-          sb.from('mapel_rombel').select('id_mapel', { count: 'exact', head: true }).eq('kode_semester', sem),
-          sb.from('nilai_rapor').select('nisn', { count: 'exact', head: true }).eq('kode_semester', sem).not('nilai_akhir', 'is', null),
+          qGuru,
+          qSiswa,
+          qMapel,
+          qNilai,
           sb.from('kokurikuler_master').select('id_kegiatan', { count: 'exact', head: true }).eq('kode_semester', sem)
         ]);
 
@@ -1623,7 +1638,7 @@ async function apiCall(action, data = {}, silent = false) {
           data: {
             sekolah: sek || { nama_sekolah: 'SD NEGERI 1 PANDAK', kunci_input: 0 },
             rekap: {
-              guru: cGuru || 0,
+              guru: isWalas ? 1 : (cGuru || 0),
               siswa: (siswas || []).length,
               rombel: daftar_rombel.length,
               mapel: cMapel || 0,
